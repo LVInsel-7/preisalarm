@@ -23,8 +23,9 @@ import urllib.request
 
 MEXC = "https://api.mexc.com/api/v3/klines"
 STATE_FILE = os.environ.get("STATE_FILE", "state.json")
-# Wie weit zurück geschaut wird, falls ein Lauf ausgefallen ist (Minuten)
-MAX_LOOKBACK = 120
+# Wie weit zurück geschaut wird, falls GitHub sich verspätet (Minuten).
+# Ältere Ereignisse werden nicht mehr gemeldet, weil sie nicht mehr nützlich sind.
+MAX_LOOKBACK = 20
 
 NUM = r"([0-9]+(?:[.,][0-9]+)?)"
 RE_MOVE = re.compile(r"^([+\-±]|\+/-)?\s*" + NUM + r"\s*%\s*in\s*([0-9]+)\s*(?:min|minuten|m)?$", re.I)
@@ -89,7 +90,7 @@ def fmt(p):
 def check_move(rule, candles, st, now_ms):
     """Prüft jedes 10-Min-Fenster (o. ä.), das seit dem letzten Lauf abgeschlossen wurde."""
     n = rule["minutes"]
-    last = st.get("last_t", 0)
+    last = max(st.get("last_t", 0), now_ms - (MAX_LOOKBACK + 1) * 60_000)
     cooldown_until = st.get("cooldown_until", 0)
     hit = None
     for i in range(n, len(candles)):
@@ -121,8 +122,8 @@ def in_zone(rule, low, high):
     return lo_ok and hi_ok
 
 
-def check_zone(rule, candles, st):
-    last = st.get("last_t", 0)
+def check_zone(rule, candles, st, now_ms):
+    last = max(st.get("last_t", 0), now_ms - (MAX_LOOKBACK + 1) * 60_000)
     new = [c for c in candles if c["t"] > last] or candles[-1:]
     touched = any(in_zone(rule, c["l"], c["h"]) for c in new)
     was_inside = st.get("inside", False)
@@ -193,7 +194,7 @@ def main():
         candles = candles_by_symbol.get(r["symbol"])
         st = dict(state.get(r["id"], {}))
         if candles:
-            res = check_move(r, candles, st, now_ms) if r["kind"] == "move" else check_zone(r, candles, st)
+            res = check_move(r, candles, st, now_ms) if r["kind"] == "move" else check_zone(r, candles, st, now_ms)
             if res:
                 title, msg = res
                 print(f"ALARM: {title} | {msg}")

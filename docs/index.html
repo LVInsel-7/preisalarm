@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Preisalarm">
+<meta name="theme-color" content="#0f1115">
+<title>Preisalarm</title>
+<style>
+  :root {
+    --bg: #0f1115; --card: #181b22; --line: #262a33; --text: #e8eaef; --muted: #8b92a1;
+    --accent: #3b82f6; --up: #22c55e; --down: #ef4444; --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom)); }
+  header { padding: 18px 18px 8px; display: flex; align-items: baseline; justify-content: space-between; }
+  h1 { font-size: 28px; margin: 0; }
+  .muted { color: var(--muted); font-size: 14px; }
+  main { padding: 0 14px; max-width: 640px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 10px 0; }
+  .alarm { display: flex; align-items: center; gap: 12px; }
+  .alarm .info { flex: 1; min-width: 0; cursor: pointer; }
+  .sym { font-weight: 700; font-size: 18px; }
+  .sym small { color: var(--muted); font-weight: 500; font-size: 13px; margin-left: 4px; }
+  .rule { color: var(--muted); font-size: 15px; margin-top: 2px; }
+  .price { font-variant-numeric: tabular-nums; font-size: 14px; margin-top: 4px; }
+  .off { opacity: .45; }
+  .bad { border-color: var(--warn); }
+  .switch { position: relative; width: 50px; height: 30px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: #3a3f4b; border-radius: 30px; transition: .2s; }
+  .slider:before { content: ""; position: absolute; width: 26px; height: 26px; left: 2px; top: 2px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + .slider { background: var(--up); }
+  .switch input:checked + .slider:before { transform: translateX(20px); }
+  .fab { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom));
+    background: var(--accent); color: #fff; border: 0; border-radius: 28px; padding: 15px 28px; font-size: 17px; font-weight: 600;
+    box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+  button { font: inherit; cursor: pointer; }
+  .btn { width: 100%; padding: 14px; border-radius: 12px; border: 0; font-size: 17px; font-weight: 600; margin-top: 10px; }
+  .primary { background: var(--accent); color: #fff; }
+  .secondary { background: #262a33; color: var(--text); }
+  .danger { background: transparent; color: var(--down); }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 14px 0 6px; }
+  input, select { width: 100%; padding: 13px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: #0f1115; color: var(--text); font-size: 17px; -webkit-appearance: none; appearance: none; }
+  .seg { display: flex; background: #0f1115; border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 10px 4px; border-radius: 8px; font-size: 15px; }
+  .seg button.on { background: #2b303b; color: var(--text); font-weight: 600; }
+  .row { display: flex; gap: 10px; } .row > div { flex: 1; }
+  .sheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-end; z-index: 10; }
+  .sheet.open { display: flex; }
+  .sheet .panel { background: var(--card); width: 100%; max-width: 640px; margin: 0 auto; border-radius: 18px 18px 0 0;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); max-height: 92vh; overflow: auto; }
+  .sheet h2 { margin: 0 0 4px; font-size: 21px; }
+  .preview { background: #0f1115; border-radius: 10px; padding: 10px 12px; margin-top: 14px; font-size: 15px; }
+  .toast { position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    background: #262a33; padding: 10px 16px; border-radius: 10px; font-size: 15px; display: none; z-index: 20; max-width: 90%; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+  a { color: var(--accent); }
+  ol { padding-left: 20px; } ol li { margin: 6px 0; }
+  code { background: #0f1115; padding: 2px 6px; border-radius: 6px; font-size: 14px; }
+  .linkbtn { background: none; border: 0; color: var(--muted); font-size: 14px; padding: 0; text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Preisalarm</h1>
+  <button class="linkbtn" id="refresh">Aktualisieren</button>
+</header>
+<main id="app"></main>
+<button class="fab" id="add" style="display:none">+ Neuer Alarm</button>
+
+<div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const OWNER = "LVInsel-7", REPO = "preisalarm", FILE = "alarme.txt", BRANCH = "main";
+const API = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${FILE}`;
+const POPULAR = ["BTC","ETH","SOL","XRP","DOGE","ADA","BNB","LINK","AVAX","DOT","SUI","PEPE","TON","LTC","TRX","MX"];
+const PERIODS = [[5,"5 Min."],[10,"10 Min."],[15,"15 Min."],[30,"30 Min."],[60,"1 Std."],[120,"2 Std."],[240,"4 Std."],[360,"6 Std."]];
+
+let state = { header: [], alarms: [], sha: null };
+let prices = {};
+const $ = s => document.querySelector(s);
+const token = () => localStorage.getItem("gh_token") || "";
+
+function toast(msg, ms = 2500) {
+  const t = $("#toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms);
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num = s => parseFloat(String(s).replace(/['’\s]/g, "").replace(",", "."));
+const fmt = p => p == null || isNaN(p) ? "–" : (p >= 100 ? p.toLocaleString("de-CH", {maximumFractionDigits: 2}) : (+p.toPrecision(6)).toLocaleString("en-US", {useGrouping: false, maximumFractionDigits: 12}));
+
+/* ---------- Parsen und Schreiben von alarme.txt (gleiche Regeln wie preisalarm.py) ---------- */
+function parseLine(raw) {
+  let line = raw.trim(), enabled = true;
+  if (line.startsWith("#")) {
+    const inner = line.replace(/^#\s*/, "");
+    if (!/^[A-Za-z0-9]+\s*:/.test(inner)) return null;  // echter Kommentar
+    enabled = false; line = inner;
+  }
+  const i = line.indexOf(":"); if (i < 0) return { raw, bad: true, enabled };
+  const symbol = line.slice(0, i).trim().toUpperCase().replace("/", "");
+  let c = line.slice(i + 1).replace(/['’]/g, "").trim().replace(/[.\-]+$/, "").trim();
+  c = c.replace(/^(bewegung|zone|preiszone|kurs|preis)\s*:?\s*/i, "").replace(/\s*(usdt?|\$|chf|eur)\b/ig, "");
+  const N = "([0-9]+(?:[.,][0-9]+)?)";
+  let m;
+  const a = { symbol, enabled };
+  if ((m = c.match(new RegExp(`^([+\\-±]|\\+/-)?\\s*${N}\\s*%\\s*in\\s*([0-9]+)\\s*(?:min|minuten|m)?$`, "i")))) {
+    const s = m[1] || "±";
+    return { ...a, kind: "move", dir: s === "+" ? "up" : s === "-" ? "down" : "both", pct: num(m[2]), minutes: +m[3] };
+  }
+  if ((m = c.match(new RegExp(`^(?:unter|<)\\s*${N}$`, "i")))) return { ...a, kind: "zone", mode: "below", high: num(m[1]) };
+  if ((m = c.match(new RegExp(`^(?:über|ueber|>)\\s*${N}$`, "i")))) return { ...a, kind: "zone", mode: "above", low: num(m[1]) };
+  if ((m = c.match(new RegExp(`^(?:zwischen\\s*)?${N}\\s*(?:und|bis|-)\\s*${N}$`, "i")))) {
+    const [lo, hi] = [num(m[1]), num(m[2])].sort((x, y) => x - y);
+    return { ...a, kind: "zone", mode: "between", low: lo, high: hi };
+  }
+  return { raw, bad: true, enabled };
+}
+const plain = n => Number(n).toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 12 });
+function toLine(a) {
+  if (a.bad) return a.raw;
+  let c;
+  if (a.kind === "move") c = `${{up:"+",down:"-",both:"±"}[a.dir]}${plain(a.pct)}% in ${a.minutes}min`;
+  else if (a.mode === "below") c = `unter ${plain(a.high)}`;
+  else if (a.mode === "above") c = `über ${plain(a.low)}`;
+  else c = `zwischen ${plain(a.low)} und ${plain(a.high)}`;
+  return `${a.enabled ? "" : "# "}${a.symbol}: ${c}`;
+}
+function describe(a) {
+  if (a.bad) return `Nicht verstanden: „${a.raw}“`;
+  if (a.kind === "move") {
+    const d = {up:"steigt um", down:"fällt um", both:"bewegt sich um ±"}[a.dir];
+    const sp = a.dir === "both" ? "" : " ";
+    const p = PERIODS.find(p => p[0] === a.minutes);
+    return `${d}${sp}${String(a.pct).replace(".", ",")} % in ${p ? p[1] : a.minutes + " Min."}`;
+  }
+  if (a.mode === "below") return `Kurs fällt unter ${fmt(a.high)}`;
+  if (a.mode === "above") return `Kurs steigt über ${fmt(a.low)}`;
+  return `Kurs zwischen ${fmt(a.low)} und ${fmt(a.high)}`;
+}
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0)));
+const b64enc = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+
+/* ---------- GitHub ---------- */
+async function gh(method, body) {
+  const r = await fetch(API + (method === "GET" ? `?ref=${BRANCH}&t=${Date.now()}` : ""), {
+    method, cache: "no-store",
+    headers: { "Authorization": `Bearer ${token()}`, "Accept": "application/vnd.github+json",
+               ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401 || r.status === 403) throw new Error("auth");
+  if (!r.ok) throw new Error(`GitHub ${r.status}`);
+  return r.json();
+}
+async function load() {
+  const j = await gh("GET");
+  state.sha = j.sha; state.header = []; state.alarms = [];
+  for (const raw of b64dec(j.content).split("\n")) {
+    if (!raw.trim()) continue;
+    const a = parseLine(raw);
+    if (a) state.alarms.push(a); else state.header.push(raw);
+  }
+}
+async function save(msg) {
+  const text = [...state.header, ...state.alarms.map(toLine)].join("\n") + "\n";
+  try {
+    const j = await gh("PUT", { message: msg, content: b64enc(text), sha: state.sha, branch: BRANCH });
+    state.sha = j.content.sha; toast("Gespeichert ✓ Gilt ab der nächsten Prüfung.");
+  } catch (e) {
+    if (e.message === "GitHub 409") { toast("Datei wurde inzwischen geändert, lade neu …"); await refresh(); }
+    else if (e.message === "auth") { toast("Zugangsschlüssel ungültig oder ohne Schreibrecht."); }
+    else toast("Speichern fehlgeschlagen: " + e.message, 4000);
+    throw e;
+  }
+}
+
+/* ---------- Kurse (MEXC, falls der Browser es erlaubt) ---------- */
+async function loadPrices() {
+  const syms = [...new Set(state.alarms.filter(a => !a.bad).map(a => a.symbol))];
+  await Promise.all(syms.map(async s => {
+    try {
+      const r = await fetch(`https://api.mexc.com/api/v3/ticker/price?symbol=${encodeURIComponent(s)}`);
+      if (r.ok) prices[s] = parseFloat((await r.json()).price);
+    } catch { /* MEXC blockiert evtl. Browser-Zugriffe, dann ohne Kurs */ }
+  }));
+  render();
+}
+
+/* ---------- Ansichten ---------- */
+function renderSetup(err) {
+  $("#add").style.display = "none";
+  $("#app").innerHTML = `
+  <div class="card">
+    <h2 style="margin-top:0">Einmalige Einrichtung</h2>
+    <p class="muted">Damit diese Seite deine Alarme ändern darf, braucht sie einen Zugangsschlüssel von GitHub. Er wird nur auf diesem Gerät gespeichert.</p>
+    <ol class="muted">
+      <li>Öffne <a href="https://github.com/settings/personal-access-tokens/new" target="_blank">diese GitHub-Seite</a>.</li>
+      <li>Name: <code>Preisalarm</code>, Ablauf: z. B. 1 Jahr.</li>
+      <li>Bei <b>Repository access</b>: „Only select repositories“ → <code>preisalarm</code>.</li>
+      <li>Bei <b>Permissions</b> → „Contents“ auf <b>Read and write</b> stellen.</li>
+      <li>„Generate token“ tippen, den Schlüssel kopieren und hier einfügen.</li>
+    </ol>
+    ${err ? `<p style="color:var(--down)">${esc(err)}</p>` : ""}
+    <label>Zugangsschlüssel</label>
+    <input id="tok" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="btn primary" id="tokSave">Verbinden</button>
+  </div>`;
+  $("#tokSave").onclick = async () => {
+    localStorage.setItem("gh_token", $("#tok").value.trim()); await refresh();
+  };
+}
+function render() {
+  $("#add").style.display = "";
+  const list = state.alarms.map((a, i) => {
+    const p = prices[a.symbol];
+    return `<div class="card alarm ${a.enabled ? "" : "off"} ${a.bad ? "bad" : ""}">
+      <div class="info" data-edit="${i}">
+        <div class="sym">${esc(a.bad ? "?" : a.symbol.replace(/USDT$/, ""))}<small>${a.bad ? "" : esc(a.symbol.endsWith("USDT") ? "/USDT" : "")}</small></div>
+        <div class="rule">${esc(describe(a))}</div>
+        ${p ? `<div class="price">Aktuell: ${fmt(p)}</div>` : ""}
+      </div>
+      ${a.bad ? "" : `<label class="switch"><input type="checkbox" data-toggle="${i}" ${a.enabled ? "checked" : ""}><span class="slider"></span></label>`}
+    </div>`;
+  }).join("");
+  $("#app").innerHTML = (list || `<div class="empty">Noch keine Alarme.<br>Tippe unten auf „+ Neuer Alarm“.</div>`) +
+    `<p class="muted" style="text-align:center;margin-top:24px">Geprüft wird etwa alle 5 Minuten.<br>
+     <button class="linkbtn" id="logout">Zugangsschlüssel entfernen</button></p>`;
+  document.querySelectorAll("[data-edit]").forEach(el => el.onclick = () => openEditor(+el.dataset.edit));
+  document.querySelectorAll("[data-toggle]").forEach(el => el.onchange = async () => {
+    const a = state.alarms[+el.dataset.toggle]; a.enabled = el.checked;
+    try { await save(`${a.symbol}-Alarm ${a.enabled ? "eingeschaltet" : "ausgeschaltet"}`); render(); }
+    catch { a.enabled = !a.enabled; render(); }
+  });
+  $("#logout").onclick = () => { if (confirm("Zugangsschlüssel von diesem Gerät entfernen?")) { localStorage.removeItem("gh_token"); renderSetup(); } };
+}
+
+function openEditor(index) {
+  const isNew = index == null;
+  const src = isNew ? { symbol: "", enabled: true, kind: "zone", mode: "below" } : state.alarms[index];
+  const a = src.bad ? { symbol: "", enabled: true, kind: "zone", mode: "below" } : { ...src };
+  a.dir ??= "up"; a.pct ??= 1; a.minutes ??= 10; a.mode ??= "below";
+  const panel = $("#panel");
+  const draw = () => {
+    panel.innerHTML = `
+      <h2>${isNew ? "Neuer Alarm" : "Alarm bearbeiten"}</h2>
+      ${src.bad ? `<p class="muted">Diese Zeile wurde nicht verstanden: „${esc(src.raw)}“. Lege sie hier neu an.</p>` : ""}
+      <label>Kryptowährung</label>
+      <input id="sym" list="coins" placeholder="z. B. BTC" value="${esc(a.symbol.replace(/USDT$/, ""))}" autocapitalize="characters" autocomplete="off">
+      <datalist id="coins">${POPULAR.map(c => `<option value="${c}">`).join("")}</datalist>
+      <div class="muted" style="margin-top:6px">Wird automatisch gegen USDT geprüft (z. B. BTC → BTCUSDT auf MEXC).</div>
+      <div id="symInfo" class="muted" style="margin-top:4px"></div>
+
+      <label>Art des Alarms</label>
+      <div class="seg" id="kind">
+        <button data-v="zone" class="${a.kind === "zone" ? "on" : ""}">Preiszone</button>
+        <button data-v="move" class="${a.kind === "move" ? "on" : ""}">Prozent-Bewegung</button>
+      </div>
+
+      ${a.kind === "zone" ? `
+        <label>Wann melden?</label>
+        <div class="seg" id="mode">
+          <button data-v="below" class="${a.mode === "below" ? "on" : ""}">Unter</button>
+          <button data-v="above" class="${a.mode === "above" ? "on" : ""}">Über</button>
+          <button data-v="between" class="${a.mode === "between" ? "on" : ""}">Zwischen</button>
+        </div>
+        <div class="row">
+          ${a.mode !== "below" ? `<div><label>${a.mode === "between" ? "Von" : "Preis"}</label><input id="low" inputmode="decimal" value="${a.low ?? ""}"></div>` : ""}
+          ${a.mode !== "above" ? `<div><label>${a.mode === "between" ? "Bis" : "Preis"}</label><input id="high" inputmode="decimal" value="${a.high ?? ""}"></div>` : ""}
+        </div>` : `
+        <label>Richtung</label>
+        <div class="seg" id="dir">
+          <button data-v="up" class="${a.dir === "up" ? "on" : ""}">Steigt ▲</button>
+          <button data-v="down" class="${a.dir === "down" ? "on" : ""}">Fällt ▼</button>
+          <button data-v="both" class="${a.dir === "both" ? "on" : ""}">Beides</button>
+        </div>
+        <div class="row">
+          <div><label>Um wie viel %</label><input id="pct" inputmode="decimal" value="${a.pct}"></div>
+          <div><label>Innerhalb von</label>
+            <select id="min">${PERIODS.map(([v, t]) => `<option value="${v}" ${v === a.minutes ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+        </div>`}
+
+      <div class="preview" id="prev"></div>
+      <button class="btn primary" id="ok">Speichern</button>
+      ${isNew ? "" : `<button class="btn danger" id="del">Alarm löschen</button>`}
+      <button class="btn secondary" id="cancel">Abbrechen</button>`;
+
+    const read = () => {
+      const s = $("#sym").value.trim().toUpperCase().replace(/[\/\s-]/g, "");
+      a.symbol = s && !/(USDT|USDC)$/.test(s) ? s + "USDT" : s;
+      if ($("#low")) a.low = num($("#low").value);
+      if ($("#high")) a.high = num($("#high").value);
+      if ($("#pct")) a.pct = num($("#pct").value);
+      if ($("#min")) a.minutes = +$("#min").value;
+    };
+    const valid = () => {
+      if (!/^[A-Z0-9]{2,20}$/.test(a.symbol)) return "Bitte eine Kryptowährung eingeben.";
+      if (a.kind === "move") return a.pct > 0 ? "" : "Bitte einen Prozentwert über 0 eingeben.";
+      if (a.mode !== "below" && !(a.low > 0)) return "Bitte einen gültigen Preis eingeben.";
+      if (a.mode !== "above" && !(a.high > 0)) return "Bitte einen gültigen Preis eingeben.";
+      if (a.mode === "between" && a.low >= a.high) return "„Von“ muss kleiner sein als „Bis“.";
+      return "";
+    };
+    const upd = () => {
+      read(); const v = valid();
+      $("#prev").innerHTML = v ? `<span class="muted">${esc(v)}</span>` : `🔔 <b>${esc(a.symbol)}</b>: ${esc(describe(a))}`;
+      $("#ok").disabled = !!v; $("#ok").style.opacity = v ? .5 : 1;
+    };
+    panel.querySelectorAll("input,select").forEach(el => el.oninput = upd);
+    const seg = (id, key) => $(id) && $(id).querySelectorAll("button").forEach(b => b.onclick = () => { read(); a[key] = b.dataset.v; draw(); });
+    seg("#kind", "kind"); seg("#mode", "mode"); seg("#dir", "dir");
+    $("#sym").onchange = async () => {
+      read(); if (!a.symbol) return;
+      try {
+        const r = await fetch(`https://api.mexc.com/api/v3/ticker/price?symbol=${a.symbol}`);
+        $("#symInfo").textContent = r.ok ? `Aktueller Kurs auf MEXC: ${fmt(parseFloat((await r.json()).price))}` : `⚠️ ${a.symbol} gibt es auf MEXC nicht.`;
+      } catch { $("#symInfo").textContent = ""; }
+    };
+    $("#cancel").onclick = close;
+    $("#ok").onclick = async () => {
+      read(); if (valid()) return;
+      const clean = { symbol: a.symbol, enabled: a.enabled, kind: a.kind };
+      if (a.kind === "move") Object.assign(clean, { dir: a.dir, pct: a.pct, minutes: a.minutes });
+      else Object.assign(clean, { mode: a.mode, low: a.mode === "below" ? undefined : a.low, high: a.mode === "above" ? undefined : a.high });
+      const backup = [...state.alarms];
+      if (isNew) state.alarms.push(clean); else state.alarms[index] = clean;
+      $("#ok").disabled = true; $("#ok").textContent = "Speichere …";
+      try { await save(`${clean.symbol}-Alarm ${isNew ? "hinzugefügt" : "geändert"}`); close(); render(); loadPrices(); }
+      catch { state.alarms = backup; $("#ok").disabled = false; $("#ok").textContent = "Speichern"; }
+    };
+    if ($("#del")) $("#del").onclick = async () => {
+      if (!confirm("Diesen Alarm wirklich löschen?")) return;
+      const backup = [...state.alarms]; const [gone] = state.alarms.splice(index, 1);
+      try { await save(`${gone.symbol || "Unbekannter"}-Alarm gelöscht`); close(); render(); }
+      catch { state.alarms = backup; }
+    };
+    upd();
+  };
+  draw();
+  $("#sheet").classList.add("open");
+}
+function close() { $("#sheet").classList.remove("open"); }
+$("#sheet").onclick = e => { if (e.target.id === "sheet") close(); };
+
+async function refresh() {
+  if (!token()) return renderSetup();
+  $("#app").innerHTML = `<div class="empty">Lade Alarme …</div>`;
+  try { await load(); render(); loadPrices(); }
+  catch (e) { renderSetup(e.message === "auth" ? "Der Zugangsschlüssel funktioniert nicht. Bitte prüfe Schritt 3 und 4." : "Laden fehlgeschlagen: " + e.message); }
+}
+$("#add").onclick = () => openEditor(null);
+$("#refresh").onclick = refresh;
+refresh();
+</script>
+</body>
+</html>

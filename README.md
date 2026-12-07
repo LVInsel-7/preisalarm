@@ -29,3 +29,10 @@ Zeilen mit `#` am Anfang sind ausgeschaltet. Das Symbol ist das Handelspaar wie 
 ## Einmalige Einrichtung
 
 Settings → Secrets and variables → Actions → **New repository secret**: Name `NTFY_TOPIC`, Wert = dein ntfy-Kanalname.
+
+## Alarm-App (iPhone)
+
+Die Seite in `docs/` ist eine kleine App zum Anzeigen, Anlegen, Ändern, Ein-/Ausschalten und Löschen der Alarme:
+**https://lvinsel-7.github.io/preisalarm/**
+
+In Safari öffnen → Teilen → „Zum Home-Bildschirm“. Beim ersten Öffnen fragt sie nach einem GitHub-Zugangsschlüssel (nur Lese-/Schreibrecht auf dieses Projekt), der nur auf dem Gerät gespeichert wird.
