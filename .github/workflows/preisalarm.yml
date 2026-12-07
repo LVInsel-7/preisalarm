@@ -1,0 +1,54 @@
+name: Preiswächter
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # alle 5 Minuten (GitHub kann sich etwas verspäten)
+  workflow_dispatch:
+    inputs:
+      testnachricht:
+        description: "Test-Push an dein iPhone senden"
+        type: boolean
+        default: false
+
+concurrency:
+  group: preiswaechter
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Letzten Stand laden
+        uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+
+      - name: Test-Push senden
+        if: ${{ inputs.testnachricht }}
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          curl -fsS -H "Title: Preiswaechter Test" -H "Tags: white_check_mark" \
+            -d "Es funktioniert! Ab jetzt bekommst du hier deine Preisalarme." \
+            "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
+
+      - name: Kurse prüfen
+        env:
+          ALARME: ${{ vars.ALARME }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 preisalarm.py
+
+      - name: Stand speichern
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state.json
+          key: state-${{ github.run_id }}
