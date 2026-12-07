@@ -4,7 +4,7 @@ Prüft alle 5 Minuten die Kurse auf **MEXC** und schickt eine Push-Nachricht üb
 
 ## Alarme ändern
 
-GitHub → dieses Projekt → **Settings → Secrets and variables → Actions → Variables → `ALARME`** bearbeiten. Eine Regel pro Zeile:
+Die Datei [`alarme.txt`](alarme.txt) öffnen, auf den Stift (✏️) tippen, ändern und „Commit changes“ drücken. Eine Regel pro Zeile:
 
 ```
 BTCUSDT: +0.5% in 10min        steigt um 0,5 % innerhalb von 10 Minuten
@@ -25,3 +25,7 @@ Zeilen mit `#` am Anfang sind ausgeschaltet. Das Symbol ist das Handelspaar wie 
 ## Test-Push
 
 **Actions → Preiswächter → Run workflow**, Haken bei „Test-Push“ setzen, starten.
+
+## Einmalige Einrichtung
+
+Settings → Secrets and variables → Actions → **New repository secret**: Name `NTFY_TOPIC`, Wert = dein ntfy-Kanalname.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Preiswächter: prüft MEXC-Kurse und sendet eine Push-Nachricht über ntfy.
 
-Die Alarme kommen aus der Variable ALARME (eine Regel pro Zeile), z. B.:
+Die Alarme stehen in alarme.txt (eine Regel pro Zeile), z. B.:
 
     BTCUSDT: +0.5% in 10min
     ETHUSDT: -2% in 30min
@@ -151,7 +151,10 @@ def notify(topic, title, message, server):
 
 
 def main():
-    rules_text = os.environ.get("ALARME", "")
+    rules_text = os.environ.get("ALARME", "").strip()
+    if not rules_text and os.path.exists("alarme.txt"):
+        with open("alarme.txt", encoding="utf-8") as f:
+            rules_text = f.read()
     topic = os.environ.get("NTFY_TOPIC", "")
     server = os.environ.get("NTFY_SERVER", "https://ntfy.sh")
     dry = os.environ.get("DRY_RUN") == "1"
