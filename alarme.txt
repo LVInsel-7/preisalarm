@@ -4,3 +4,4 @@
 # ETHUSDT: unter 1450
 ETHUSDT: über 1600
 BTCUSDT: ±1% in 30min
+ETHUSDT: ±1% in 30min
