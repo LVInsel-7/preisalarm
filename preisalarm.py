@@ -142,12 +142,14 @@ def check_zone(rule, candles, st, now_ms):
     return None
 
 
-def notify(topic, title, message, server):
+def notify(topic, title, message, server, kind):
     # Titel als RFC 2047 kodiert, damit Umlaute und Emojis ankommen (von ntfy unterstützt)
+    # Farbe wie in der App: grün = Preiszone, blau = Prozent-Bewegung
+    tags = "green_circle" if kind == "zone" else "large_blue_circle"
     enc_title = "=?UTF-8?B?" + base64.b64encode(title.encode("utf-8")).decode() + "?="
     req = urllib.request.Request(
         f"{server.rstrip('/')}/{topic}", data=message.encode("utf-8"), method="POST",
-        headers={"Title": enc_title, "Priority": "high", "Tags": "chart_with_upwards_trend"})
+        headers={"Title": enc_title, "Priority": "high", "Tags": tags})
     urllib.request.urlopen(req, timeout=20).read()
 
 
@@ -199,7 +201,7 @@ def main():
                 title, msg = res
                 print(f"ALARM: {title} | {msg}")
                 if not dry:
-                    notify(topic, title, msg, server)
+                    notify(topic, title, msg, server, r["kind"])
         new_state[r["id"]] = st
 
     with open(STATE_FILE, "w") as f:

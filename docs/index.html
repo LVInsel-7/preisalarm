@@ -12,15 +12,32 @@
   :root {
     --bg: #0f1115; --card: #181b22; --line: #262a33; --text: #e8eaef; --muted: #8b92a1;
     --accent: #3b82f6; --up: #22c55e; --down: #ef4444; --warn: #f59e0b;
+    --zone: #22c55e; --zone-bg: rgba(34,197,94,.10); --move: #3b82f6; --move-bg: rgba(59,130,246,.10);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     padding: env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom)); }
-  header { padding: 18px 18px 8px; display: flex; align-items: baseline; justify-content: space-between; }
+  header { max-width: 980px; margin: 0 auto; padding: 18px 12px 8px; display: flex; align-items: baseline; justify-content: space-between; }
   h1 { font-size: 28px; margin: 0; }
   .muted { color: var(--muted); font-size: 14px; }
-  main { padding: 0 14px; max-width: 640px; margin: 0 auto; }
+  main { padding: 0 10px; max-width: 980px; margin: 0 auto; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+  .col-head { border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
+  .col-head h3 { margin: 0; font-size: 16px; }
+  .col-zone .col-head { background: var(--zone-bg); color: var(--zone); }
+  .col-move .col-head { background: var(--move-bg); color: var(--move); }
+  .col-zone .card { border-left: 4px solid var(--zone); }
+  .col-move .card { border-left: 4px solid var(--move); }
+  .addbtn { border: 0; border-radius: 9px; color: #fff; font-weight: 700; font-size: 20px; width: 34px; height: 34px; line-height: 1; flex: none; }
+  .col-zone .addbtn { background: var(--zone); } .col-move .addbtn { background: var(--move); }
+  .col-empty { color: var(--muted); font-size: 14px; text-align: center; padding: 18px 6px; }
+  @media (max-width: 560px) {
+    .card { padding: 10px; } .alarm { gap: 6px; flex-direction: column; align-items: stretch; }
+    .alarm .switch { align-self: flex-end; margin-top: -4px; }
+    .sym { font-size: 16px; } .rule { font-size: 14px; } .price { font-size: 13px; }
+    .col-head h3 { font-size: 14px; }
+  }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 10px 0; }
   .alarm { display: flex; align-items: center; gap: 12px; }
   .alarm .info { flex: 1; min-width: 0; cursor: pointer; }
@@ -35,6 +52,7 @@
   .slider { position: absolute; inset: 0; background: #3a3f4b; border-radius: 30px; transition: .2s; }
   .slider:before { content: ""; position: absolute; width: 26px; height: 26px; left: 2px; top: 2px; background: #fff; border-radius: 50%; transition: .2s; }
   .switch input:checked + .slider { background: var(--up); }
+  .col-move .switch input:checked + .slider { background: var(--move); }
   .switch input:checked + .slider:before { transform: translateX(20px); }
   .fab { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom));
     background: var(--accent); color: #fff; border: 0; border-radius: 28px; padding: 15px 28px; font-size: 17px; font-weight: 600;
@@ -42,6 +60,7 @@
   button { font: inherit; cursor: pointer; }
   .btn { width: 100%; padding: 14px; border-radius: 12px; border: 0; font-size: 17px; font-weight: 600; margin-top: 10px; }
   .primary { background: var(--accent); color: #fff; }
+  .primary.zone { background: var(--zone); }
   .secondary { background: #262a33; color: var(--text); }
   .danger { background: transparent; color: var(--down); }
   label { display: block; font-size: 14px; color: var(--muted); margin: 14px 0 6px; }
@@ -50,6 +69,8 @@
   .seg { display: flex; background: #0f1115; border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
   .seg button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 10px 4px; border-radius: 8px; font-size: 15px; }
   .seg button.on { background: #2b303b; color: var(--text); font-weight: 600; }
+  #kind button[data-v=zone].on { background: var(--zone); color: #fff; }
+  #kind button[data-v=move].on { background: var(--move); color: #fff; }
   .row { display: flex; gap: 10px; } .row > div { flex: 1; }
   .sheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-end; z-index: 10; }
   .sheet.open { display: flex; }
@@ -72,7 +93,7 @@
   <button class="linkbtn" id="refresh">Aktualisieren</button>
 </header>
 <main id="app"></main>
-<button class="fab" id="add" style="display:none">+ Neuer Alarm</button>
+
 
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 <div class="toast" id="toast"></div>
@@ -139,7 +160,7 @@ function describe(a) {
     const d = {up:"steigt um", down:"fällt um", both:"bewegt sich um ±"}[a.dir];
     const sp = a.dir === "both" ? "" : " ";
     const p = PERIODS.find(p => p[0] === a.minutes);
-    return `${d}${sp}${String(a.pct).replace(".", ",")} % in ${p ? p[1] : a.minutes + " Min."}`;
+    return `${d}${sp}${String(a.pct).replace(".", ",")}\u00a0% in ${p ? p[1] : a.minutes + " Min."}`;
   }
   if (a.mode === "below") return `Kurs fällt unter ${fmt(a.high)}`;
   if (a.mode === "above") return `Kurs steigt über ${fmt(a.low)}`;
@@ -195,7 +216,6 @@ async function loadPrices() {
 
 /* ---------- Ansichten ---------- */
 function renderSetup(err) {
-  $("#add").style.display = "none";
   $("#app").innerHTML = `
   <div class="card">
     <h2 style="margin-top:0">Einmalige Einrichtung</h2>
@@ -217,8 +237,7 @@ function renderSetup(err) {
   };
 }
 function render() {
-  $("#add").style.display = "";
-  const list = state.alarms.map((a, i) => {
+  const card = (a, i) => {
     const p = prices[a.symbol];
     return `<div class="card alarm ${a.enabled ? "" : "off"} ${a.bad ? "bad" : ""}">
       <div class="info" data-edit="${i}">
@@ -228,10 +247,23 @@ function render() {
       </div>
       ${a.bad ? "" : `<label class="switch"><input type="checkbox" data-toggle="${i}" ${a.enabled ? "checked" : ""}><span class="slider"></span></label>`}
     </div>`;
-  }).join("");
-  $("#app").innerHTML = (list || `<div class="empty">Noch keine Alarme.<br>Tippe unten auf „+ Neuer Alarm“.</div>`) +
+  };
+  const items = state.alarms.map((a, i) => [a, i]);
+  const col = (kind, title, emptyText) => {
+    const list = items.filter(([a]) => !a.bad && a.kind === kind).map(([a, i]) => card(a, i)).join("");
+    return `<section class="col-${kind}">
+      <div class="col-head"><h3>${title}</h3><button class="addbtn" data-add="${kind}" aria-label="Neuer Alarm">+</button></div>
+      ${list || `<div class="col-empty">${emptyText}</div>`}
+    </section>`;
+  };
+  const bad = items.filter(([a]) => a.bad).map(([a, i]) => card(a, i)).join("");
+  $("#app").innerHTML = `<div class="cols">
+      ${col("zone", "🟢 Preiszonen", "Noch keine Zone.<br>Tippe auf +")}
+      ${col("move", "🔵 Prozent-Bewegungen", "Noch keine Bewegung.<br>Tippe auf +")}
+    </div>` + bad +
     `<p class="muted" style="text-align:center;margin-top:24px">Geprüft wird etwa alle 5 Minuten.<br>
      <button class="linkbtn" id="logout">Zugangsschlüssel entfernen</button></p>`;
+  document.querySelectorAll("[data-add]").forEach(el => el.onclick = () => openEditor(null, el.dataset.add));
   document.querySelectorAll("[data-edit]").forEach(el => el.onclick = () => openEditor(+el.dataset.edit));
   document.querySelectorAll("[data-toggle]").forEach(el => el.onchange = async () => {
     const a = state.alarms[+el.dataset.toggle]; a.enabled = el.checked;
@@ -241,9 +273,9 @@ function render() {
   $("#logout").onclick = () => { if (confirm("Zugangsschlüssel von diesem Gerät entfernen?")) { localStorage.removeItem("gh_token"); renderSetup(); } };
 }
 
-function openEditor(index) {
+function openEditor(index, kind = "zone") {
   const isNew = index == null;
-  const src = isNew ? { symbol: "", enabled: true, kind: "zone", mode: "below" } : state.alarms[index];
+  const src = isNew ? { symbol: "", enabled: true, kind, mode: "below" } : state.alarms[index];
   const a = src.bad ? { symbol: "", enabled: true, kind: "zone", mode: "below" } : { ...src };
   a.dir ??= "up"; a.pct ??= 1; a.minutes ??= 10; a.mode ??= "below";
   const panel = $("#panel");
@@ -259,8 +291,8 @@ function openEditor(index) {
 
       <label>Art des Alarms</label>
       <div class="seg" id="kind">
-        <button data-v="zone" class="${a.kind === "zone" ? "on" : ""}">Preiszone</button>
-        <button data-v="move" class="${a.kind === "move" ? "on" : ""}">Prozent-Bewegung</button>
+        <button data-v="zone" class="${a.kind === "zone" ? "on" : ""}">🟢 Preiszone</button>
+        <button data-v="move" class="${a.kind === "move" ? "on" : ""}">🔵 Prozent-Bewegung</button>
       </div>
 
       ${a.kind === "zone" ? `
@@ -287,7 +319,7 @@ function openEditor(index) {
         </div>`}
 
       <div class="preview" id="prev"></div>
-      <button class="btn primary" id="ok">Speichern</button>
+      <button class="btn primary ${a.kind === "zone" ? "zone" : ""}" id="ok">Speichern</button>
       ${isNew ? "" : `<button class="btn danger" id="del">Alarm löschen</button>`}
       <button class="btn secondary" id="cancel">Abbrechen</button>`;
 
@@ -309,7 +341,7 @@ function openEditor(index) {
     };
     const upd = () => {
       read(); const v = valid();
-      $("#prev").innerHTML = v ? `<span class="muted">${esc(v)}</span>` : `🔔 <b>${esc(a.symbol)}</b>: ${esc(describe(a))}`;
+      $("#prev").innerHTML = v ? `<span class="muted">${esc(v)}</span>` : `${a.kind === "zone" ? "🟢" : "🔵"} <b>${esc(a.symbol)}</b>: ${esc(describe(a))}`;
       $("#ok").disabled = !!v; $("#ok").style.opacity = v ? .5 : 1;
     };
     panel.querySelectorAll("input,select").forEach(el => el.oninput = upd);
@@ -354,7 +386,6 @@ async function refresh() {
   try { await load(); render(); loadPrices(); }
   catch (e) { renderSetup(e.message === "auth" ? "Der Zugangsschlüssel funktioniert nicht. Bitte prüfe Schritt 3 und 4." : "Laden fehlgeschlagen: " + e.message); }
 }
-$("#add").onclick = () => openEditor(null);
 $("#refresh").onclick = refresh;
 refresh();
 </script>
