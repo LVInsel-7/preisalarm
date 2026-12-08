@@ -3,4 +3,4 @@
 # BTCUSDT: +0.5% in 10min
 # ETHUSDT: unter 1450
 ETHUSDT: über 1600
-BTCUSDT: ±1% in 60min
+BTCUSDT: ±1% in 30min
