@@ -2,7 +2,7 @@
 # Zeilen mit # am Anfang sind ausgeschaltet.
 ETHUSDT: über 1600
 BTCUSDT: ±2% in 30min
-ETHUSDT: ±1% in 30min
+ETHUSDT: ±2% in 30min
 BTCUSDT: über 51750
 KASUSDT: ±1% in 30min
 SOLUSDT: ±1% in 30min
