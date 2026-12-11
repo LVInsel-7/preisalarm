@@ -25,7 +25,7 @@ MEXC = "https://api.mexc.com/api/v3/klines"
 STATE_FILE = os.environ.get("STATE_FILE", "state.json")
 # Wie weit zurück geschaut wird, falls GitHub sich verspätet (Minuten).
 # Ältere Ereignisse werden nicht mehr gemeldet, weil sie nicht mehr nützlich sind.
-MAX_LOOKBACK = 20
+MAX_LOOKBACK = 30
 
 NUM = r"([0-9]+(?:[.,][0-9]+)?)"
 RE_MOVE = re.compile(r"^([+\-±]|\+/-)?\s*" + NUM + r"\s*%\s*in\s*([0-9]+)\s*(?:min|minuten|m)?$", re.I)

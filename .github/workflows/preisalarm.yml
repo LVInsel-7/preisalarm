@@ -2,7 +2,8 @@ name: Preiswächter
 
 on:
   schedule:
-    - cron: "*/5 * * * *"   # alle 5 Minuten (GitHub kann sich etwas verspäten)
+    - cron: "*/5 * * * *"   # Reserve: GitHub führt das oft nur alle 1-2 Std. aus.
+  # Hauptauslöser ist cron-job.org, das alle paar Minuten "workflow_dispatch" aufruft.
   workflow_dispatch:
     inputs:
       testnachricht:
