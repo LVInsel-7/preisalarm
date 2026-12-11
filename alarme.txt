@@ -7,3 +7,4 @@ BTCUSDT: über 51750
 KASUSDT: ±3% in 120min
 SOLUSDT: ±3% in 120min
 INJUSDT: ±3% in 120min
+SUIUSDT: ±3% in 120min
