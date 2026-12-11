@@ -4,6 +4,6 @@ ETHUSDT: über 1600
 BTCUSDT: ±3% in 120min
 ETHUSDT: ±3% in 120min
 BTCUSDT: über 51750
-KASUSDT: ±2% in 30min
+KASUSDT: ±3% in 120min
 SOLUSDT: ±2% in 30min
 INJUSDT: ±2% in 30min
