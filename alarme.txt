@@ -1,6 +1,6 @@
 # Deine Preisalarme, eine Regel pro Zeile. Beispiele stehen in der README.
 # Zeilen mit # am Anfang sind ausgeschaltet.
-ETHUSDT: über 1600
+ETHUSDT: über 1620
 BTCUSDT: ±3% in 120min
 ETHUSDT: ±3% in 120min
 BTCUSDT: über 51750
